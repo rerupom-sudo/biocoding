@@ -1,0 +1,5 @@
+rep,thr,n_features,n_genes,n_expression,n_miRNA,n_CpG,pam50,sign_consistent
+channels,0.6,34,28,18,11,5,0,1.0
+channels_shuffled,0.6,20,20,13,4,3,0,1.0
+channels,0.8,10,7,7,0,3,0,1.0
+channels_shuffled,0.8,8,8,5,1,2,0,1.0

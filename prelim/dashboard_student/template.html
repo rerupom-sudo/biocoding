@@ -1,0 +1,150 @@
+<title>BRCA 아형 분석 · 학생용</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 레이아웃: 상단 고정 탭 막대 + 탭마다 '요약 → 상세' 2단 그리드. 아형 4색은 모든 그림에서 같은 뜻 */
+:root {
+  --bg: #f5f7f9; --panel: #ffffff; --ink: #18212b; --muted: #5b6876; --line: #dde3ea; --soft: #eef2f6;
+  --accent: #0e6b70; --accent-ink: #ffffff; --good: #2f7d4f; --warn: #a86512; --bad: #b3362b;
+  --lumA: #2f5d9e; --lumB: #6f9fd8; --her2: #b8357f; --basal: #cf4636;
+  --chan-e: #3a6f8f; --chan-m: #c07a1a; --chan-c: #6b4fa3;
+  --f-body: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  --f-num: "SF Mono", "Menlo", "Consolas", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161c; --panel: #19212a; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2c3743; --soft: #212b36;
+  --accent: #4fb3b8; --accent-ink: #0b1a1c; --good: #5fbf86; --warn: #e0a24a; --bad: #ef7a6c;
+  --lumA: #7aa3e0; --lumB: #a9c8f0; --her2: #e27bb6; --basal: #f08070;
+  --chan-e: #79acd0; --chan-m: #e6a64e; --chan-c: #a98be0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11161c; --panel: #19212a; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2c3743; --soft: #212b36;
+  --accent: #4fb3b8; --accent-ink: #0b1a1c; --good: #5fbf86; --warn: #e0a24a; --bad: #ef7a6c;
+  --lumA: #7aa3e0; --lumB: #a9c8f0; --her2: #e27bb6; --basal: #f08070;
+  --chan-e: #79acd0; --chan-m: #e6a64e; --chan-c: #a98be0; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.55; margin: 0 }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px }
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line) }
+header.top .wrap { padding-block: 14px 0 }
+h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; text-wrap: balance }
+.sub { color: var(--muted); font-size: 13px; margin: 2px 0 10px }
+nav.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none }
+nav.tabs button { font: inherit; font-size: 14px; border: 0; background: none; color: var(--muted); padding: 8px 12px; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap }
+nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600 }
+nav.tabs button:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+section.tab { padding-top: 20px; display: grid; gap: 20px }
+section.tab > *, .panel { min-width: 0 }
+input[type="range"] { accent-color: var(--accent) }
+h2 { font-size: 17px; margin: 0 0 4px; text-wrap: balance }
+h3 { font-size: 14px; margin: 0 0 8px; color: var(--ink) }
+p { margin: 0 0 8px; max-width: 72ch }
+.muted { color: var(--muted) } .small { font-size: 12.5px }
+.grid { display: grid; gap: 16px } .g2 { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)) } .g3 { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)) } .g4 { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)) }
+.grid > * { min-width: 0 }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px }
+.kpi .v { font-family: var(--f-num); font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums }
+.kpi .l { font-size: 13px; color: var(--muted) } .kpi .d { font-size: 12.5px; margin-top: 4px }
+.chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--soft); color: var(--ink); white-space: nowrap }
+.chip.good { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good) }
+.chip.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn) }
+.chip.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad) }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+select, input[type="search"], input[type="file"] { font: inherit; font-size: 13.5px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; max-width: 100% }
+button.btn { font: inherit; font-size: 13.5px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 5px 10px; cursor: pointer }
+button.btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden }
+.seg button { font: inherit; font-size: 13px; border: 0; background: var(--panel); color: var(--muted); padding: 5px 10px; cursor: pointer }
+.seg button.on { background: var(--accent); color: var(--accent-ink) }
+.tbl { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: 13px }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap }
+th { color: var(--muted); font-weight: 600; cursor: default; position: sticky; top: 0; background: var(--panel) }
+th.sort { cursor: pointer } th.sort:hover { color: var(--ink) }
+td.l, th.l { text-align: left } td { font-variant-numeric: tabular-nums }
+tr.sel td { background: var(--soft) } tbody tr { cursor: pointer }
+tbody tr:hover td { background: color-mix(in srgb, var(--soft) 70%, transparent) }
+svg { display: block; max-width: 100%; height: auto }
+svg text { fill: var(--muted); font-family: var(--f-body); font-size: 11px }
+svg .ink { fill: var(--ink) } svg .grid line { stroke: var(--line) }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--muted) }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px }
+.note { font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--line); padding-left: 10px }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; counter-reset: s }
+.steps div { background: var(--soft); border-radius: 6px; padding: 10px; font-size: 13px }
+.steps div b { display: block; font-size: 12px; color: var(--accent) }
+.probrow { display: grid; grid-template-columns: 120px 1fr 52px; gap: 8px; align-items: center; font-size: 13px }
+.bar { height: 14px; background: var(--soft); border-radius: 3px; overflow: hidden } .bar span { display: block; height: 100% }
+.badge { font-size: 12.5px } .mono { font-family: var(--f-num); font-variant-numeric: tabular-nums }
+ul.find { margin: 0; padding-left: 18px; display: grid; gap: 6px } ul.find li { max-width: 80ch }
+.genecard h3 { font-size: 16px }
+.formula { font-family: var(--f-num); font-size: 13px; background: var(--soft); border-radius: 6px; padding: 8px 10px; overflow-x: auto; white-space: nowrap }
+@media (prefers-reduced-motion: no-preference) { .bar span { transition: width .25s } }
+@media (max-width: 520px) { .probrow { grid-template-columns: 92px 1fr 46px } .kpi .v { font-size: 22px } }
+
+/* Student edition: calm paper surfaces, readable comparison matrices. */
+:root { --bg:#f6f7fb; --accent:#165b72; --best:#c52232; --line:#dfe5ed; }
+:root[data-theme="dark"] { --best:#ff8793; }
+@media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) { --best:#ff8793; } }
+[hidden] { display:none !important; }
+html { scroll-padding-top:calc(var(--header-height, 140px) + 16px); }
+body { padding-top:var(--header-height, 140px); }
+header.top { position:fixed; top:0; inset-inline:0; padding-top:env(safe-area-inset-top, 0px); backdrop-filter:blur(12px); }
+header.top .wrap { padding-block:12px 0; }
+section.tab { scroll-margin-top:calc(var(--header-height, 140px) + 16px); }
+
+header.top h1 { font-size:23px; letter-spacing:-.045em; }
+.panel { border-radius:14px; padding:20px; box-shadow:0 3px 14px #172d4810; }
+.kpi { border-top:3px solid var(--accent); }
+.best { color:var(--best); font-weight:800; }
+.eyebrow { font-size:11px; letter-spacing:.14em; color:var(--accent); font-weight:700; margin-bottom:6px; }
+.metric-table { min-width:1660px; }
+.metric-table td:first-child,.metric-table th:first-child { position:sticky; left:0; background:var(--panel); z-index:1; }
+.metric-table thead th:first-child { z-index:2; }
+.metric-table th { white-space:normal; min-width:96px; }
+.metric-table th:first-child { min-width:220px; }
+.tbl { max-width:100%; overscroll-behavior-x:contain; }
+.rank-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; min-width:0; }
+.rank-grid > .rank-card { min-width:0; max-width:100%; width:100%; }
+.rank-card h3 { min-height:22px; }
+.rank-card .rank-scroll { max-height:353px; max-width:100%; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.rank-card table { table-layout:auto; }
+.rank-card td,.rank-card th { padding:6px 8px; font-size:12px; height:32px; line-height:19px; }
+.rank-card th { z-index:1; }
+.rank-card tbody tr:last-child td { border-bottom:0; }
+.channel-charts { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.chart-caption { font-size:12px; color:var(--muted); }
+.assumptions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.assumption p { max-width:none; }
+.assumption .method { border-block:1px solid var(--line); padding-block:10px; margin-block:10px; }
+.badge-num { font:600 12px var(--f-num); color:var(--accent); }
+@media(max-width:860px) { .assumptions {grid-template-columns:1fr 1fr;} }
+@media(max-width:700px) { .rank-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:560px) { .channel-charts,.assumptions {grid-template-columns:1fr;} .panel {padding:15px;} header.top h1 {font-size:20px;} }
+</style>
+
+<header class="top"><div class="wrap">
+  <h1>BRCA 아형 분석 · 학생용</h1>
+  <div class="sub">TCGA-BRCA 669명 · mRNA·miRNA·CpG 메틸화 · GAIN-BRCA 확장 연구 · 학생용 결과 탐색 · <span id="selfcheck" class="badge chip">자체 점검 중</span></div>
+  <nav class="tabs" role="tablist" aria-label="대시보드 탭">
+    <button role="tab" data-tab="overview" aria-selected="true">요약</button>
+    <button role="tab" data-tab="models">모형 비교</button>
+    <button role="tab" data-tab="glasso">그룹 라쏘</button>
+    <button role="tab" data-tab="assump">가정 점검</button>
+    <button role="tab" data-tab="genes">유전자 해석</button>
+    <button role="tab" data-tab="tool">아형 분류기</button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+<section class="tab" id="t-overview"></section>
+<section class="tab" id="t-models" hidden></section>
+<section class="tab" id="t-glasso" hidden></section>
+<section class="tab" id="t-assump" hidden></section>
+<section class="tab" id="t-genes" hidden></section>
+<section class="tab" id="t-tool" hidden></section>
+
+</main>
+
+<script id="data" type="application/json">/*DATA*/</script>
+<script>/*CORE*/</script>
+<script>/*UI*/</script>

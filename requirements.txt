@@ -1,0 +1,15 @@
+numpy
+pandas
+scipy
+scikit-learn
+imbalanced-learn
+PyYAML
+xgboost
+tensorflow
+skglm
+threadpoolctl
+matplotlib
+Pillow
+jupyter
+nbformat
+nbconvert

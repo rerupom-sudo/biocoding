@@ -1,0 +1,3 @@
+kind,features,genes,expression,miRNA,CpG,pam50,sign_consistent
+channels,36,30,20,11,5,0,1
+channels_shuffled,21,20,14,4,3,0,1

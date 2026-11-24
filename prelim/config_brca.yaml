@@ -1,0 +1,27 @@
+# 예비 분석 설정 (연구 설계서 v1.0 §9.1 축약)
+run_id: brca_prelim
+data_dir: data/brca
+representation:
+  top_genes: 2000
+  top_cpg: 2000
+  shuffle_seeds: [1, 2, 3, 4, 5]
+e1_reps: [mrna, mirna, cpg, concat, delta, delta_fixed, delta_shuffled, channels]
+e2_reps: [concat, delta]
+e3_reps: [mrna, delta]
+e5_reps: [residual]
+e7_reps: [mrna, concat, delta, channels]
+e6_reps: [delta_w, mrna_cpg, mrna_mirna]
+delta_w_grid: [0.0, 0.25, 0.5, 0.75, 1.0]
+e4_reps: [mrna, concat, delta, channels]
+e0_loops: 5
+en: {l1_ratio: 0.5, C: [0.01, 0.1, 1.0], tol: 1.0e-3, max_iter: 2000, inner_folds: 3}
+rf: {n_estimators: 500, max_features: sqrt, min_samples_leaf: 1}
+xgb: {n_estimators: 300, max_depth: 4, learning_rate: 0.1, subsample: 0.8, colsample_bytree: 0.5}
+cv: {folds: 5, repeats: 3, seed: 2026}
+bootstrap: {n: 2000, seed: 2026}
+contrasts:
+  H1: [delta, mrna]
+  H2: [delta, delta_shuffled]
+  H3: [concat, mrna]
+  H4: [delta, concat]
+n_jobs: 8

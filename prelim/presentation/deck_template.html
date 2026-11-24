@@ -1,0 +1,198 @@
+<title>R7 채널 해석 발표</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 레이아웃: 1280×720 무대를 창에 맞게 축소·확대. 슬라이드 = 주제형 소제목 + 수치 리드문 + 인터랙티브 그림 하나 */
+:root {
+  --bg: #e9edf1; --slide: #ffffff; --ink: #14202c; --muted: #5b6876; --line: #dde3ea; --soft: #f0f3f6;
+  --accent: #0e6b70; --accent-ink: #ffffff; --good: #2f7d4f; --bad: #b3362b; --warn: #a86512;
+  --lumA: #2f5d9e; --lumB: #6f9fd8; --her2: #b8357f; --basal: #cf4636; --chan-e: #3a6f8f; --chan-m: #c07a1a; --chan-c: #6b4fa3;
+  --f-body: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; --f-num: "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0d1217; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #0d1217; color-scheme: dark }
+* { box-sizing: border-box }
+html, body { height: 100% }
+body { margin: 0; background: var(--bg); font-family: var(--f-body); color: var(--ink); overflow: hidden }
+#viewport { position: fixed; inset: 0; display: grid; place-items: center; padding-left: max(0px, env(safe-area-inset-left, 0px)); padding-right: max(0px, env(safe-area-inset-right, 0px)) }
+#stage { width: 1280px; height: 720px; position: relative; transform-origin: center center }
+.slide { position: absolute; inset: 0; background: var(--slide); border-radius: 6px; box-shadow: 0 6px 30px rgba(0,0,0,.12); padding: 54px 72px 48px; display: none; flex-direction: column; gap: 14px; overflow: hidden }
+.slide.on { display: flex }
+@media (prefers-reduced-motion: no-preference) { .slide.on { animation: fade .35s ease } @keyframes fade { from { opacity: .3; transform: translateY(6px) } to { opacity: 1; transform: none } } }
+.sec { font-size: 15px; letter-spacing: .08em; color: var(--accent); font-weight: 700; text-transform: uppercase }
+h1 { font-size: 46px; line-height: 1.2; margin: 0; letter-spacing: -0.02em; text-wrap: balance }
+h2 { font-size: 34px; line-height: 1.25; margin: 0; letter-spacing: -0.015em; text-wrap: balance }
+.lead { font-size: 21px; color: var(--muted); margin: 0; max-width: 1050px; line-height: 1.5 }
+.lead b { color: var(--ink) }
+.body { flex: 1; min-height: 0; display: grid; gap: 22px }
+.two { grid-template-columns: 1fr 1fr } .tl { grid-template-columns: 1.15fr .85fr }
+.card { background: var(--soft); border-radius: 8px; padding: 18px 20px; min-width: 0 }
+.card h3 { margin: 0 0 10px; font-size: 18px }
+p, li { font-size: 19px; line-height: 1.55 } ul { margin: 0; padding-left: 22px; display: grid; gap: 8px }
+.small { font-size: 15px; color: var(--muted) } .mono { font-family: var(--f-num); font-variant-numeric: tabular-nums }
+.foot { position: absolute; left: 72px; right: 72px; bottom: 16px; display: flex; justify-content: space-between; font-size: 13px; color: var(--muted) }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex-wrap: wrap }
+.seg button { font: inherit; font-size: 15px; border: 0; background: var(--slide); color: var(--muted); padding: 6px 12px; cursor: pointer }
+.seg button.on { background: var(--accent); color: var(--accent-ink) }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.bars { display: grid; gap: 7px }
+.brow { display: grid; grid-template-columns: 210px 1fr 64px; gap: 10px; align-items: center; font-size: 16px }
+.btrack { height: 20px; background: #e6ebf0; border-radius: 3px; overflow: hidden; position: relative }
+.btrack span { display: block; height: 100%; width: 0 }
+@media (prefers-reduced-motion: no-preference) { .btrack span { transition: width .6s cubic-bezier(.2,.8,.2,1) } .fr { transition: opacity .4s, transform .4s } }
+.ref { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--bad) }
+.fr { opacity: 0; transform: translateY(8px) } .fr.show { opacity: 1; transform: none }
+.flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; align-items: stretch }
+.flow div { background: var(--soft); border-radius: 8px; padding: 14px; font-size: 16px; line-height: 1.45; position: relative }
+.flow div b { display: block; color: var(--accent); font-size: 15px; margin-bottom: 4px }
+.flow div .n { font-family: var(--f-num); font-size: 24px; color: var(--ink); display: block; margin-top: 6px }
+table { border-collapse: collapse; width: 100%; font-size: 17px } th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right } th { color: var(--muted); font-weight: 600 } td.l, th.l { text-align: left } td { font-variant-numeric: tabular-nums }
+.big { font-family: var(--f-num); font-size: 54px; font-weight: 700; letter-spacing: -0.02em }
+.chip { display: inline-block; font-size: 14px; padding: 2px 10px; border-radius: 999px; background: var(--soft) }
+.chip.good { background: #dcefe3; color: var(--good) } .chip.bad { background: #f6dedb; color: var(--bad) }
+#notes { position: fixed; left: 0; right: 0; bottom: 0; background: #14202cee; color: #e8eef3; font-size: 15px; line-height: 1.5; padding: 12px max(20px, env(safe-area-inset-left, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)); display: none; max-height: 30vh; overflow: auto }
+#notes.on { display: block }
+#nav { position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted) }
+#nav button { font: inherit; border: 1px solid #c9d2db; background: #fff; color: #14202c; border-radius: 6px; padding: 4px 10px; cursor: pointer }
+#prog { position: fixed; left: 0; top: env(safe-area-inset-top, 0px); height: 3px; background: var(--accent); width: 0 }
+</style>
+
+<div id="prog"></div>
+<div id="viewport"><div id="stage">
+
+<section class="slide" data-notes="연구 질문 하나로 시작합니다. 논문은 92%를 보고했지만, 같은 자료와 코드로 다시 재면 어떻게 되는지, 그리고 생물학 지식을 넣는 더 나은 방법이 있는지를 봅니다.">
+  <div class="sec">학술제 2026 · 예비 결과</div>
+  <h1 style="margin-top:110px">생물학 지식 기반 멀티오믹스 유방암 아형 분류</h1>
+  <p class="lead" style="font-size:25px">GAIN-BRCA의 가정 점검과, 예측(XGBoost)·해석(sparse group lasso)을 나눈 대안</p>
+  <p class="small" style="margin-top:auto">TCGA-BRCA 669명 · mRNA·miRNA·CpG 메틸화 · 외부 층화 5겹 × 3반복 · 2026-10-29<br>→ / Space 다음 · ← 이전 · N 발표자 노트 · 슬라이드 안 버튼은 눌러서 바꿔 볼 수 있다</p>
+</section>
+
+<section class="slide" data-notes="GAIN-BRCA는 miRNA와 CpG가 표적 유전자 발현을 누른다는 가정으로 발현값을 곱셈 하나(δ)로 줄입니다. 우리는 세 가지를 묻습니다.">
+  <div class="sec">Introduction</div>
+  <h2>GAIN-BRCA는 조절 지식을 곱셈 하나로 발현에 넣었다</h2>
+  <p class="lead">논문은 δ 변환 + DNN으로 <b>정확도 0.92</b>를 보고했다. 조절자(miRNA·CpG)가 많을수록 발현을 고정된 공식 (1+x)<sup>−2.16</sup>으로 누른다.</p>
+  <div class="body two">
+    <div class="card"><h3>연구 질문</h3><ul>
+      <li class="fr" data-step="1"><b>Q1</b> 같은 자료·같은 평가에서 GAIN-BRCA 성능은 얼마인가</li>
+      <li class="fr" data-step="2"><b>Q2</b> δ의 가정(억제 방향·크기·1:1 무게)은 자료와 맞는가</li>
+      <li class="fr" data-step="3"><b>Q3</b> 조절 정보를 채널로 나누면 예측과 해석이 나아지는가</li></ul></div>
+    <div class="card"><h3>δ 변환 (유전자 g, 환자 i)</h3>
+      <p class="mono" style="font-size:18px">δ = ( f(miRNA) + f(CpG) ) / 2<br>f(x) = (1 + x)<sup>−2.16</sup><br>입력 = log(1 + δ · 발현)</p>
+      <p class="small">조절자가 없는 유전자는 δ = 1. 공개 코드는 miRNA 이름 대소문자 불일치로 let-7 계열 7개만 연결하고 있었다(정규화 후 214개).</p></div>
+  </div>
+</section>
+
+<section class="slide" data-notes="모든 학습 단계(유전자 선택, 표준화, 튜닝)는 훈련 겹 안에서만 했습니다. 표현과 하이퍼파라미터는 내부 3겹에서 골랐습니다.">
+  <div class="sec">Methods</div>
+  <h2>669명을 5겹 × 3반복으로 나누고 표현까지 안쪽에서 골랐다</h2>
+  <p class="lead">표현 4종 × 분류기 15종을 <b>중첩 교차검증</b>으로 비교하고, 가장 많이 선택된 R7을 확장했다.</p>
+  <div class="flow" style="margin-top:10px">
+    <div class="fr" data-step="1"><b>자료</b>TCGA-BRCA, PAM50 라벨<span class="n">n = 669</span><span class="small">LumA 393 · LumB 124 · HER2E 38 · Basal 114</span></div>
+    <div class="fr" data-step="2"><b>분할</b>외부 층화 5겹 × 3반복<span class="n">15 fits</span><span class="small">내부 층화 3겹에서 튜닝</span></div>
+    <div class="fr" data-step="3"><b>표현</b>R1 mRNA · R4 연결 · R5 δ · R7 채널 분리<span class="n">4종</span><span class="small">+ 조절 짝을 섞은 대조</span></div>
+    <div class="fr" data-step="4"><b>분류기</b>논문 기준 4 · 회귀 6 · 앙상블 5<span class="n">15종</span><span class="small">1차 지표 macro-F1 외 14개</span></div>
+    <div class="fr" data-step="5"><b>R7 확장</b>유전자 5,000 · XGBoost · group lasso · sparse group lasso<span class="n">+ 해석</span><span class="small">안정성 선택 100회 · SHAP</span></div>
+  </div>
+  <div class="card fr" data-step="5" style="margin-top:14px"><p style="margin:0"><b>R7 채널 분리</b>: 유전자마다 [ log(1 + 발현), 연결 miRNA log 평균, 연결 CpG β 중앙값 ]. 조절 정보를 곱하지 않고 옆에 놓아, 모형이 쓸지 말지를 정하게 한다.</p></div>
+</section>
+
+<section class="slide" data-notes="논문의 92%는 50개 겹 중 가장 좋은 겹의 값과 비슷합니다. 평균은 0.805이고, 공개 코드는 전체 자료로 척도를 맞추는 누수도 있었습니다.">
+  <div class="sec">Results 1 · 재현</div>
+  <h2>보고된 0.92는 가장 좋은 겹의 값이었다</h2>
+  <p class="lead">공개 코드 그대로 50개 겹의 정확도는 <b>평균 0.805</b>, 최고 0.910. 같은 조건으로 다시 재면 정확도 <b id="r1-acc"></b>, macro-F1 <b id="r1-f1"></b>.</p>
+  <div class="body tl">
+    <div class="card"><h3>정확도 (막대를 하나씩 보이려면 →)</h3><div class="bars" id="r1-bars"></div></div>
+    <div class="card"><h3>무엇이 달랐나</h3><ul>
+      <li>최고 겹 값을 보고 (평균이 아니라)</li><li>MinMax 척도를 전체 자료로 맞춤 (시험 겹 누수)</li><li>miRNA 연결 7개만 사용 (이름 불일치)</li></ul>
+      <p class="small" style="margin-top:12px">우리 재평가: δ(정리판) + DNN 300-100-25, 논문 설정, 공통 분할 5겹 × 3반복.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-notes="같은 Elastic-net에서 δ는 mRNA만 넣은 것과, 조절 짝을 무작위로 섞은 δ와 구분되지 않았습니다. 정보를 그대로 연결하면 0.05 올라갑니다.">
+  <div class="sec">Results 2 · 가정 점검</div>
+  <h2>δ의 이득은 검출되지 않았다</h2>
+  <p class="lead">δ − mRNA <b id="h1"></b>, δ − 섞은 δ <b id="h2"></b> (구간이 0 포함). 반면 연결 − mRNA는 <b id="h3"></b>.</p>
+  <div class="body tl">
+    <div class="card"><h3>사전 지정 가설 (macro-F1 차이, 95% bootstrap 구간)</h3><div id="forest"></div></div>
+    <div class="card"><h3>가정과 자료</h3><table><tbody>
+      <tr><td class="l">A1 miRNA → 발현 ↓</td><td><span class="chip">지지 약함</span></td></tr>
+      <tr><td class="l">A2 CpG → 발현 ↓</td><td><span class="chip good">지지</span></td></tr>
+      <tr><td class="l">A3 억제 크기 −2.16</td><td><span class="chip">판정 보류</span></td></tr>
+      <tr><td class="l">A4 1:1 무게</td><td><span class="chip">영향 없음</span></td></tr>
+      <tr><td class="l">A5 δ가 분류 개선</td><td><span class="chip bad">검출 안 됨</span></td></tr></tbody></table></div>
+  </div>
+</section>
+
+<section class="slide" data-notes="지표를 바꿔 가며 보여 줍니다. 상위 6개는 서로 구분되지 않고, GAIN-BRCA는 대부분의 지표에서 아래쪽입니다. 빨간 선이 GAIN-BRCA입니다.">
+  <div class="sec">Results 3 · 분류기 15종</div>
+  <h2>단순한 모형이 GAIN-BRCA보다 0.08~0.10 높았다</h2>
+  <p class="lead">중첩 교차검증에서 <b id="r3-best"></b>. 15종 중 <b id="r3-r7"></b>종이 절반 이상의 겹에서 R7(채널 분리)을 골랐다.</p>
+  <div class="card" style="flex:1;min-height:0"><div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><span class="small">지표</span><div class="seg" id="r3-met"></div></div><div class="bars" id="r3-bars"></div></div>
+</section>
+
+<section class="slide" data-notes="같은 R7 표현 위에서 group lasso와 sparse group lasso는 성능이 같습니다. 차이는 채널을 고르는 방식입니다. 버튼으로 바꿔 봅니다.">
+  <div class="sec">Results 4 · 그룹 라쏘</div>
+  <h2>두 그룹 라쏘는 성능이 같고, 채널을 고르는 방식이 다르다</h2>
+  <p class="lead">macro-F1 group lasso <b id="g-gl"></b> vs sparse group lasso <b id="g-sgl"></b>. 채널이 여러 개인 유전자를 고를 때 모든 채널을 함께 넣은 비율 <b id="g-all"></b>.</p>
+  <div class="body two">
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">R7 모형 비교</h3><div class="seg" id="g-met"></div></div><div class="bars" id="g-bars" style="margin-top:12px"></div></div>
+    <div class="card"><h3>고른 유전자 안에서 채널을 몇 개 썼나</h3><div id="g-k"></div>
+      <p class="small" style="margin-top:10px">group lasso는 유전자를 고르면 채널을 통째로 넣는다(구조상 100%). sparse group lasso는 L1 벌점을 더해 63%에서 필요한 채널만 남긴다.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-notes="같은 유전자를 두 방법으로 봅니다. SHAP은 '얼마나 중요하고 어느 채널에서 왔는가'까지 알려 줍니다. sparse group lasso는 방향과 odds 비, 선택 확률을 더합니다.">
+  <div class="sec">Results 5 · 해석</div>
+  <h2>SHAP은 '얼마나', sparse group lasso는 '어느 방향으로 얼마만큼'</h2>
+  <p class="lead" id="v-lead"></p>
+  <div style="display:flex;gap:10px;align-items:center"><span class="small">예시</span><div class="seg" id="v-ex"></div></div>
+  <div class="body two" id="v-body"></div>
+</section>
+
+<section class="slide" data-notes="가상 환자는 같은 아형 환자 5명 원자료의 평균입니다. 경계 사례(E, F)에서 모형이 갈리는 것을 보여 주면 LumB 경계가 어려운 이유가 전달됩니다.">
+  <div class="sec">Results 6 · 도구</div>
+  <h2>가상 환자 한 명을 세 모형이 그 자리에서 분류한다</h2>
+  <p class="lead">브라우저 안에서 669명 전체로 학습한 XGBoost·sparse group lasso·group lasso를 계산한다. <b>경계 사례 E·F</b>에서 모형 간 차이를 본다.</p>
+  <div style="display:flex;gap:10px;align-items:center"><span class="small">가상 환자</span><div class="seg" id="d-pat"></div></div>
+  <div class="body two"><div class="card" id="d-prob"></div><div class="card" id="d-why"></div></div>
+</section>
+
+<section class="slide" data-notes="논의는 세 가지로 정리합니다.">
+  <div class="sec">Discussion</div>
+  <h2>조절 정보는 누를 때가 아니라 나눌 때 쓸모가 있었다</h2>
+  <div class="body" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card fr" data-step="1"><h3>표현</h3><p>δ는 mRNA·섞은 δ와 같았고, 채널 분리(R7)는 15종 중 다수가 고른 표현이었다.</p></div>
+    <div class="card fr" data-step="2"><h3>역할 분담</h3><p>XGBoost가 15개 지표 대부분에서 1위. 해석은 sparse group lasso가 방향·odds 비·선택 확률을 더한다.</p></div>
+    <div class="card fr" data-step="3"><h3>조절 효과 주장은 약하다</h3><p>조절 짝을 섞어도 성능과 채널 몫이 같았다. 해석은 섞은 대조에서 사라지는 안정 특징(예: Basal의 TFF1 CpG)으로 한정한다.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-notes="한계는 First부터 Finally까지 순서대로 읽습니다.">
+  <div class="sec">Limitations</div>
+  <h2>한 자료의 교차검증이며 외부 검증은 하지 않았다</h2>
+  <div class="card" style="flex:1"><ul>
+    <li><b>First</b>, TCGA-BRCA 669명 안의 교차검증이다. 다른 기관·플랫폼 자료로 검증하지 않았다.</li>
+    <li><b>Second</b>, PAM50 라벨은 발현으로 정해졌고 LumA/LumB 경계의 라벨 불확실성이 크다(PAM50 유전자만 쓴 모형 0.813).</li>
+    <li><b>Third</b>, 유전자마다 붙인 miRNA 채널은 열의 37%가 다른 유전자 채널과 r > 0.99라 유전자 단위 귀속이 불안정하다.</li>
+    <li><b>Fourth</b>, sparse group lasso는 선형 가정이며 XGBoost보다 macro-F1이 0.056 낮다.</li>
+    <li><b>Finally</b>, 가상 환자는 평균 프로필이라 실제 환자보다 분류가 쉽다.</li></ul></div>
+</section>
+
+<section class="slide" data-notes="결론 세 줄로 마칩니다.">
+  <div class="sec">Conclusions</div>
+  <h2>예측은 XGBoost, 해석은 sparse group lasso</h2>
+  <div class="body" style="grid-template-columns:repeat(3,1fr);align-content:start">
+    <div class="card"><div class="big" id="c1"></div><p>같은 조건의 GAIN-BRCA macro-F1. δ의 추가 이득은 검출되지 않았다.</p></div>
+    <div class="card"><div class="big" id="c2"></div><p>R7 + XGBoost macro-F1. 예측 모형.</p></div>
+    <div class="card"><div class="big" id="c3"></div><p>sparse group lasso가 필요한 채널만 고른 비율. 해석 모형.</p></div>
+  </div>
+  <p class="small">다음 단계: 조절자·경로 단위 그룹, 외부 자료 검증, 분석 도구(대시보드) 공개.</p>
+</section>
+
+</div></div>
+<div id="nav"><span id="pnum"></span><button id="prev" aria-label="이전 슬라이드">←</button><button id="next" aria-label="다음 슬라이드">→</button><button id="nbtn" aria-label="발표자 노트">노트</button></div>
+<div id="notes"></div>
+
+<script id="data" type="application/json">/*DATA*/</script>
+<script>/*CORE*/</script>
+<script>/*DECK*/</script>
