@@ -2,6 +2,16 @@
 
 TCGA-BRCA 669명의 mRNA·miRNA·CpG 메틸화 데이터를 이용해 PAM50 유방암 아형 네 가지를 분류하고, GAIN-BRCA 재현과 멀티오믹스 입력 표현 및 분류기를 비교한 연구다. 고정 표현 비교와 중첩 교차검증을 수행했으며 조절 연결의 가정, R7 채널 표현과 변수 선택 안정성도 점검했다.
 
+## 학생용 BRCA 대시보드
+
+[BRCA_subtype_dashboard_student_model_comparison.html](BRCA_subtype_dashboard_student_model_comparison.html)을 내려받아 브라우저에서 연다. CSS, JavaScript, 화면용 집계 결과는 HTML에 포함되어 있어 별도 서버나 설치가 필요 없다.
+
+```sh
+open BRCA_subtype_dashboard_student_model_comparison.html
+```
+
+아형 분류 탭에는 브라우저 추론용 모델과 여러 표본의 평균으로 만든 가상 사례가 내장되어 있다. 모형 비교 화면을 다시 생성할 때는 연구 환경에서 `python prelim/25_dashboard_build_comparison.py`를 실행한다. 이 단계는 Node.js와 저장된 분할·OOF 예측 및 실험 결과가 필요하다. 배포 HTML을 여는 데는 이 파일들이 필요 없다.
+
 ## 폴더와 출처
 
 | 경로 | 내용 |
@@ -18,7 +28,7 @@ TCGA-BRCA 669명의 mRNA·miRNA·CpG 메틸화 데이터를 이용해 PAM50 유�
 
 [완성된 집계 결과 뷰어](prelim/results/brca_prelim/report.html)를 내려받아 브라우저에서 열면 성능표, 혼동행렬, ROC 등을 볼 수 있다. 모델 파일이나 별도 설치가 필요 없다. R 분석에서 XGBoost의 평균 macro-F1은 [중첩 비교](notebooks_R/output/tables/04_nested_metrics.csv)에서 0.864, [R7 확장](notebooks_R/output/tables/05_r7_metrics.csv)에서 0.876이었다. 각 표의 평가 설정은 해당 노트북에서 확인할 수 있다.
 
-원본·학생용 대시보드의 가상 환자 6건은 원자료를 평균해 구성한 시연용 입력이다. 공개본에는 이 시연 데이터와 학습 모델을 포함하지 않았다. 로컬 대시보드에서 가상 사례에 대한 예측과 실제 연구의 교차검증 집계 결과는 별도로 표시된다.
+원본·학생용 대시보드의 가상 환자 6건은 원자료를 평균해 구성한 시연용 입력이다. 기존 소스 배포에는 이 시연 데이터와 학습 모델을 별도 파일로 제공하지 않았다. 로컬 대시보드에서 가상 사례에 대한 예측과 실제 연구의 교차검증 집계 결과는 별도로 표시된다.
 
 ## 환경
 
@@ -42,7 +52,7 @@ Rscript notebooks_R/install_packages.R
 | `prelim/results/brca_prelim/`, `compare/20261028_nested_cv/claude/` | 분석 재현과 그림 재생성에는 원래 상대 경로에 저장된 OOF 예측, `splits.csv`, 학습 로그와 단계별 중간 결과가 필요하다. 예시는 Python의 `oof_predictions*.csv`, `glasso/oof*.csv`, `gainl/oof.csv`, `assump_pairs_*.csv.gz`, 비교 분석의 `oof_fixed.csv`, `oof_nested.csv`, `nested_selection.csv`다. |
 | `prelim/results/brca_prelim/dashboard/data.json` | 연구실에서 다음 UI 빌드에 필요한 기존 파일을 받는다. 학습 모델과 시연 입력이 함께 내장되어 있다. |
 
-환자별 데이터·분할·예측, 모델, 캐시, 노트북 출력과 기존 HTML 내보내기, 인증 정보, 가상환경 및 중복 ZIP은 공유본에서 제외했다. 노트북에는 소스만 남겼다.
+환자별 데이터·분할·예측, 별도 학습 모델 파일, 캐시, 노트북 출력, 인증 정보, 가상환경 및 중복 ZIP은 공유본에서 제외했다. 노트북에는 소스만 남겼다.
 
 ## 분석 실행 순서
 
