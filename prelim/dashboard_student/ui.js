@@ -45,35 +45,88 @@ document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("cl
 
 // ---------- 1. 요약
 RENDER.overview = () => {
-  const nested = D.models.filter(m => m.group === "nested" && m.id !== "n_GAIN").sort((a, b) => b.metrics.f1_macro[0] - a.metrics.f1_macro[0]);
-  const best = nested[0], x5 = byId["r_XGB_channels"], sgl = byId["r_SGL_channels"];
-  const r7sel = nested.filter(m => (m.selection.channels || 0) >= 8).length;
-  const tiles = [
-    ["GAIN-BRCA 재평가", GAIN.metrics.f1_macro[0], "δ + DNN, 논문 설정. 논문 보고 정확도 0.92 → 같은 조건 " + f3(GAIN.metrics.accuracy[0])],
-    ["중첩 교차검증 최고", best.metrics.f1_macro[0], best.label + " · 유전자 2,000 · 표현까지 내부 선택"],
-    ["R7 + XGBoost", x5.metrics.f1_macro[0], "유전자 5,000 · 예측 모형 · AUROC " + f3(x5.metrics.auroc_macro[0])],
-    ["R7 + Sparse group lasso", sgl.metrics.f1_macro[0], "해석 모형 · group lasso " + f3(byId.r_GL_channels.metrics.f1_macro[0]) + " · ECE " + f3(sgl.metrics.ece[0])]];
   const cn = D.meta.class_n, tot = D.meta.n;
+  const go = (tab, label) => `<button class="ov-go" data-go="${tab}">${label} →</button>`;
   $("#t-overview").innerHTML = `
-  <div class="grid g4">${tiles.map((t,i) => `<div class="panel kpi"><div class="l">${esc(t[0])}</div><div class="v ${i === 1 || (i >= 2 && t[1] === Math.max(x5.metrics.f1_macro[0], sgl.metrics.f1_macro[0])) ? "best" : ""}">${f3(t[1])}</div><div class="l">macro-F1 (5겹 × 3반복 평균)</div><div class="d muted">${esc(t[2])}</div></div>`).join("")}</div>
-  <p class="note">R7: 유전자별 log(1+mRNA 발현), 연결 miRNA의 log(1+count) 평균, 연결 CpG β 중앙값을 각각의 채널로 입력하고 훈련 자료 기준으로 표준화하는 방법. 연결이 없는 조절 채널은 제외합니다.</p>
-  <div class="grid">
-    <div class="panel"><h2>연구 흐름</h2>
-      <div class="steps">
-        <div><b>1 재현</b>공개 코드·자료로 GAIN-BRCA 재평가, 코드 오류 정리</div>
-        <div><b>2 가정 점검</b>miRNA·CpG–발현 관계, 억제 크기, 1:1 무게, δ의 이득</div>
-        <div><b>3 표현 비교</b>R1 mRNA · R4 연결 · R5 δ · R7 채널 분리 + 섞은 대조</div>
-        <div><b>4 분류기 15종</b>중첩 교차검증, 표현·하이퍼파라미터 내부 선택</div>
-        <div><b>5 R7 확장</b>XGBoost · group lasso · sparse group lasso · GAIN-L, 안정성 선택·SHAP</div>
-        <div><b>6 도구</b>이 대시보드: 결과 탐색과 가상 환자 분류</div>
+  <div class="panel ov-hero">
+    <div class="eyebrow">연구 한 줄 요약</div>
+    <p class="ov-lead">유전자 발현(mRNA)을 조절하는 <b>miRNA와 DNA 메틸화</b> 정보를 <b>어떤 방식으로</b> 넣어야 유방암 아형을 더 잘 분류하고, 그 근거를 <b>생물학적으로 설명</b>할 수 있을까?</p>
+  </div>
+
+  <h2 class="ov-h">1. 연구 동기</h2>
+  <div class="grid g2 ov-cards">
+    <div class="panel"><h3>유방암, 여성에게 가장 흔한 암</h3>
+      <div class="ov-stats">
+        <div><span class="ov-num">약 230만 명</span><span class="small muted">2022년 전 세계 신규 환자</span></div>
+        <div><span class="ov-num">약 67만 명</span><span class="small muted">2022년 전 세계 사망</span></div>
       </div>
-      <h3 style="margin-top:14px">자료</h3>
+      <p>유방암은 전 세계 여성에게 가장 많이 진단되고 가장 많은 사망을 일으키는 암입니다<sup>[1]</sup>. 국내에서도 2022년 <b>여성 암 발생 1위</b>입니다<sup>[2]</sup>.</p></div>
+    <div class="panel"><h3>같은 유방암이라도 아형마다 다르다</h3>
+      <p>유방암은 유전자 발현 패턴에 따라 PAM50 <b>네 아형</b>으로 나뉘며, 아형마다 <b>재발·생존 같은 예후</b>가 크게 다릅니다<sup>[3][4]</sup>. 치료 방침도 아형을 기준으로 정합니다<sup>[5]</sup>. 그래서 아형을 정확히 분류하는 일이 치료 방향을 정하는 출발점입니다.</p></div>
+  </div>
+  <div class="panel ov-subtab">
+    <h3>아형별 특징 · 치료 · 예후</h3>
+    <table class="ov-t"><thead><tr><th>아형</th><th>특징</th><th>주요 치료</th><th>예후</th></tr></thead><tbody>
+      <tr><td><b style="color:${CLC[0]}">Luminal A</b></td><td>호르몬 수용체(ER/PR) 양성, HER2 음성, 증식 낮음</td><td>호르몬 치료 중심</td><td>가장 좋음</td></tr>
+      <tr><td><b style="color:${CLC[1]}">Luminal B</b></td><td>ER 양성, 증식 높음(일부 HER2 양성)</td><td>호르몬 치료 + 항암화학요법 고려</td><td>Luminal A보다 재발 위험 높음</td></tr>
+      <tr><td><b style="color:${CLC[2]}">HER2</b></td><td>HER2 유전자 증폭·과발현</td><td>HER2 표적 치료 + 항암화학요법</td><td>표적 치료가 없으면 나쁨</td></tr>
+      <tr><td><b style="color:${CLC[3]}">Basal</b></td><td>대부분 삼중음성(ER·PR·HER2 음성)</td><td>항암화학요법 중심, 표적 치료 선택지 적음</td><td>가장 나쁨, 조기 재발 많음</td></tr>
+    </tbody></table>
+    <p class="small muted" style="margin:8px 0 0">근거: 예후 [3][4], 치료 [5]. 임상에서는 면역조직화학(IHC) 기반 대리 분류를 주로 쓰며, PAM50 아형과 완전히 일치하지는 않습니다.</p>
+  </div>
+  <div class="grid g2 ov-cards">
+    <div class="panel"><h3>발현만으로는 부족할 수 있다</h3>
+      <p>mRNA 발현은 miRNA(번역·분해 억제)와 CpG 메틸화(전사 억제)의 조절을 받습니다. 이 <b>조절 정보까지 함께 쓰면</b> 아형을 더 잘 구분하고, 왜 그렇게 분류됐는지도 더 잘 설명할 수 있다는 기대가 있습니다.</p></div>
+    <div class="panel"><h3>기존 방법을 검증할 필요</h3>
+      <p>GAIN-BRCA(Patel 외, 2025)<sup>[6]</sup>는 조절 관계를 가중치 <b>δ</b> 하나로 요약해 mRNA에 곱하는 방식으로 높은 정확도(0.92)를 보고했습니다. 하지만 이 방식의 <b>가정</b>(조절자는 발현을 억제한다, miRNA와 CpG의 무게는 같다)과 <b>평가 방식</b>은 따로 검증되지 않았습니다.</p></div>
+  </div>
+
+  <h2 class="ov-h">2. 배경</h2>
+  <div class="grid ov-bg">
+    <div class="panel"><h3>사용 자료</h3>
+      <p class="small">TCGA-BRCA 환자 ${tot}명 · 유전자 ${D.meta.n_genes_all.toLocaleString()}개 · miRNA ${D.meta.n_mirna}개 · CpG ${D.meta.n_cpg.toLocaleString()}개.<br>
+      조절 연결(miRNA–유전자 ${D.meta.pairs.mirna.toLocaleString()}쌍, CpG–유전자 ${D.meta.pairs.cpg.toLocaleString()}쌍)은 GAIN-BRCA 공개 자료를 사용합니다.</p>
       ${CL.map((c, i) => `<div class="probrow"><span>${c} <span class="muted small">${cn[i]}명</span></span><div class="bar"><span style="width:${cn[i] / tot * 100}%;background:${CLC[i]}"></span></div><span class="mono small">${(cn[i] / tot * 100).toFixed(0)}%</span></div>`).join("")}
-      <p class="small muted" style="margin-top:8px">유전자 ${D.meta.n_genes_all.toLocaleString()}개 · miRNA ${D.meta.n_mirna}개 · CpG ${D.meta.n_cpg.toLocaleString()}개. 조절 짝(정규화 후) miRNA ${D.meta.pairs.mirna.toLocaleString()}쌍, CpG ${D.meta.pairs.cpg.toLocaleString()}쌍.</p>
+    </div>
+    <div class="panel"><h3>조절 정보를 넣는 방식 비교</h3>
+      <table class="ov-t"><tbody>
+        <tr><td><b>R1</b></td><td>mRNA만 사용 (기준선)</td></tr>
+        <tr><td><b>R4</b></td><td>mRNA·miRNA·CpG를 그대로 이어 붙임</td></tr>
+        <tr><td><b>R5</b></td><td>GAIN-BRCA 방식: 조절 가중치 δ를 mRNA에 곱해 하나로 합침</td></tr>
+        <tr class="ov-ours"><td><b>R7</b></td><td><b>제안 방식</b>: 유전자마다 mRNA · 연결 miRNA · 연결 CpG를 <b>섞지 않고 별도 채널</b>로 입력해, 모형이 각 조절의 방향과 크기를 직접 학습</td></tr>
+      </tbody></table>
     </div>
   </div>
-  <p class="small muted">빨간 굵은 값은 해당 비교 조건 안의 최고 평균값입니다. 유전자 2,000개 중첩 비교와 5,000개 R7 비교는 별도로 읽습니다.</p>
-  <p class="note">모든 수치는 예비 결과다. TCGA-BRCA 669명 한 자료의 교차검증이며 외부 검증은 아직 하지 않았다. 대시보드 안 수치는 분석 결과표(집계)에서 직접 읽었다.</p>`;
+
+  <h2 class="ov-h">3. 연구 질문</h2>
+  <div class="steps ov-q">
+    <div><b>Q1 재현</b>GAIN-BRCA의 성능은 같은 환자 분할과 누수 없는 교차검증에서도 재현되는가?</div>
+    <div><b>Q2 가정</b>δ의 가정(억제 방향, miRNA·CpG 1:1 무게)은 실제 데이터에서 성립하는가?</div>
+    <div><b>Q3 표현·분류기</b>조절 정보를 어떤 형태로, 어떤 분류기와 함께 쓸 때 아형을 가장 잘 나누는가?</div>
+    <div><b>Q4 해석</b>모형이 고른 유전자와 조절 채널은 알려진 아형 생물학과 맞는가?</div>
+  </div>
+
+  <h2 class="ov-h">4. 기대 결과</h2>
+  <div class="grid g2 ov-cards">
+    <div class="panel"><h3>① 공정한 성능 비교</h3>
+      <p>모든 입력 방식과 분류기 15종을 <b>같은 환자 분할(5겹 × 3반복)</b>과 중첩 교차검증으로 평가해, 조절 정보를 넣는 방식이 실제로 성능을 높이는지 판단합니다.</p>${go("models", "모형 비교")}</div>
+    <div class="panel"><h3>② 입력 방식에 대한 결론</h3>
+      <p>δ로 합치는 방식(R5)과 채널을 분리하는 방식(R7) 중 어느 쪽이 더 나은지, 그리고 GAIN-BRCA의 가정이 성립하는지에 대한 근거를 제시합니다.</p>${go("models", "모형 비교")}</div>
+    <div class="panel"><h3>③ 해석 가능한 유전자 목록</h3>
+      <p>Sparse group lasso와 SHAP으로 아형별 핵심 유전자와 조절 채널을 찾고, PAM50·문헌 근거와 비교합니다. LumA와 LumB처럼 헷갈리는 아형 쌍을 무엇이 가르는지도 보여줍니다.</p>${go("genes", "유전자 해석")}</div>
+    <div class="panel"><h3>④ 결과 탐색 도구</h3>
+      <p>한 사람의 mRNA·miRNA·CpG 값을 넣으면 아형 확률과 그 근거를 보여주는 브라우저 기반 분류기를 만듭니다. 연구용이며 진단 목적이 아닙니다.</p>${go("tool", "아형 분류기")}</div>
+  </div>
+  <p class="small muted">모든 성능은 TCGA-BRCA 한 코호트 안의 교차검증 결과이며, 외부 코호트 검증은 포함하지 않습니다.</p>
+  <div class="panel ov-refs"><h3>참고문헌</h3><ol>
+    <li>Bray F, et al. Global cancer statistics 2022: GLOBOCAN estimates of incidence and mortality worldwide for 36 cancers in 185 countries. <i>CA Cancer J Clin</i>. 2024;74(3):229–263.</li>
+    <li>보건복지부·국립암센터 중앙암등록본부. 2022년 국가암등록통계. 2024년 12월 발표.</li>
+    <li>Sørlie T, et al. Gene expression patterns of breast carcinomas distinguish tumor subclasses with clinical implications. <i>PNAS</i>. 2001;98(19):10869–10874.</li>
+    <li>Parker JS, et al. Supervised risk predictor of breast cancer based on intrinsic subtypes. <i>J Clin Oncol</i>. 2009;27(8):1160–1167.</li>
+    <li>Goldhirsch A, et al. Strategies for subtypes—dealing with the diversity of breast cancer: highlights of the St Gallen International Expert Consensus on the Primary Therapy of Early Breast Cancer 2011. <i>Ann Oncol</i>. 2011;22(8):1736–1747.</li>
+    <li>Patel JC, Shakyawar SK, Sethi S, Guda C. GAIN-BRCA: a graph-based AI-net framework for breast cancer subtype classification using multiomics data. <i>Bioinformatics Advances</i>. 2025;vbaf116.</li>
+  </ol></div>`;
+  $("#t-overview").querySelectorAll(".ov-go").forEach(b => b.onclick = () => show(b.dataset.go));
 };
 
 // ---------- 2. All metrics together; maxima stay inside evaluation groups.
