@@ -11,11 +11,6 @@
   --f-num: "SF Mono", "Menlo", "Consolas", monospace;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #11161c; --panel: #19212a; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2c3743; --soft: #212b36;
-  --accent: #4fb3b8; --accent-ink: #0b1a1c; --good: #5fbf86; --warn: #e0a24a; --bad: #ef7a6c;
-  --lumA: #7aa3e0; --lumB: #a9c8f0; --her2: #e27bb6; --basal: #f08070;
-  --chan-e: #79acd0; --chan-m: #e6a64e; --chan-c: #a98be0; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #11161c; --panel: #19212a; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2c3743; --soft: #212b36;
   --accent: #4fb3b8; --accent-ink: #0b1a1c; --good: #5fbf86; --warn: #e0a24a; --bad: #ef7a6c;
@@ -84,7 +79,6 @@ ul.find { margin: 0; padding-left: 18px; display: grid; gap: 6px } ul.find li { 
 /* Student edition: calm paper surfaces, readable comparison matrices. */
 :root { --bg:#f6f7fb; --accent:#165b72; --best:#c52232; --line:#dfe5ed; }
 :root[data-theme="dark"] { --best:#ff8793; }
-@media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) { --best:#ff8793; } }
 [hidden] { display:none !important; }
 html { scroll-padding-top:calc(var(--header-height, 140px) + 16px); }
 body { padding-top:var(--header-height, 140px); }

@@ -13,11 +13,6 @@
   --f-num: "SF Mono", "Menlo", "Consolas", monospace;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #11161c; --panel: #19212a; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2c3743; --soft: #212b36;
-  --accent: #4fb3b8; --accent-ink: #0b1a1c; --good: #5fbf86; --warn: #e0a24a; --bad: #ef7a6c;
-  --lumA: #7aa3e0; --lumB: #a9c8f0; --her2: #e27bb6; --basal: #f08070;
-  --chan-e: #79acd0; --chan-m: #e6a64e; --chan-c: #a98be0; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #11161c; --panel: #19212a; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2c3743; --soft: #212b36;
   --accent: #4fb3b8; --accent-ink: #0b1a1c; --good: #5fbf86; --warn: #e0a24a; --bad: #ef7a6c;
@@ -86,7 +81,6 @@ ul.find { margin: 0; padding-left: 18px; display: grid; gap: 6px } ul.find li { 
 /* Student edition: calm paper surfaces, readable comparison matrices. */
 :root { --bg:#f6f7fb; --accent:#165b72; --best:#c52232; --line:#dfe5ed; }
 :root[data-theme="dark"] { --best:#ff8793; }
-@media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) { --best:#ff8793; } }
 [hidden] { display:none !important; }
 html { scroll-padding-top:calc(var(--header-height, 140px) + 16px); }
 body { padding-top:var(--header-height, 140px); }
@@ -359,7 +353,7 @@ RENDER.overview = () => {
     <div class="panel"><h3>② 입력 방식에 대한 결론</h3>
       <p>δ로 합치는 방식(R5)과 채널을 분리하는 방식(R7) 중 어느 쪽이 더 나은지, 그리고 GAIN-BRCA의 가정이 성립하는지에 대한 근거를 제시합니다.</p>${go("models", "모형 비교")}</div>
     <div class="panel"><h3>③ 해석 가능한 유전자 목록</h3>
-      <p>Sparse group lasso와 SHAP으로 아형별 핵심 유전자와 조절 채널을 찾고, PAM50·문헌 근거와 비교합니다. LumA와 LumB처럼 헷갈리는 아형 쌍을 무엇이 가르는지도 보여줍니다.</p>${go("genes", "유전자 해석")}</div>
+      <p>XGBoost SHAP 순위와 아형 간 직접 비교로 아형별 핵심 유전자와 조절 채널을 찾고, PAM50·문헌 근거와 비교합니다. LumA와 LumB처럼 헷갈리는 아형 쌍을 무엇이 가르는지도 보여줍니다.</p>${go("genes", "유전자 해석")}</div>
     <div class="panel"><h3>④ 결과 탐색 도구</h3>
       <p>한 사람의 mRNA·miRNA·CpG 값을 넣으면 아형 확률과 그 근거를 보여주는 브라우저 기반 분류기를 만듭니다. 연구용이며 진단 목적이 아닙니다.</p>${go("tool", "아형 분류기")}</div>
   </div>
@@ -769,42 +763,9 @@ function drawDetail(m, target = "#m-detail") {
    <div><h3 class="small">보정 곡선 (점 크기 = 환자 수)</h3>${relSvg(m)}</div></div>
    ${m.id === "n_GAIN" ? '<p class="small">정리한 δ 고정 + 논문 DNN 설정 재평가</p>' : sel.length && m.group === "nested" ? `<p class="small" style="margin-top:8px"><b>내부 교차검증이 고른 표현</b>: ${sel.map(([r, n]) => `${REPL[r] || r} ${n}겹`).join(", ")}</p>` : ""}`;
 }
-// ---------- 4. One subtype switch; every ranking stays visible.
+// ---------- 4. One subtype switch; XGBoost SHAP 순위와 아형별 발현 방향
 const GS={cls:0,q:'',sel:null};
-function rankedGenes(method,sort) {
-  const cls=CL[GS.cls];let list=D.genes.filter(g=>!GS.q||g.g.toUpperCase().includes(GS.q));
-  const st=g=>method==='gl'?g.c[cls].gl:g.c[cls];
-  const key={freq:g=>-(st(g).f*10+Math.max(...st(g).b.map(Math.abs))),pi:g=>-Math.max(...g.c[cls].pi),shap:g=>g.c[cls].rank||1e9}[sort];
-  if(!GS.q)list=list.filter(g=>sort==='shap'?g.c[cls].rank:sort==='pi'?Math.max(...g.c[cls].pi)>0:st(g).f>0);
-  return list.sort((a,b)=>key(a)-key(b)).slice(0,60);
-}
-function rankingCard(method,sort,title) {
-  const list=rankedGenes(method,sort),cls=CL[GS.cls];
-  return `<div class="panel rank-card" data-ranking="${method}-${sort}"><h3>${title} <span class="small muted">${list.length}개</span></h3><div class="tbl rank-scroll" tabindex="0" role="region" aria-label="${esc(title)} 목록"><table><thead><tr><th>순서</th><th class="l">유전자</th>${sort==='shap'?'<th>SHAP 순위</th><th>평균 |SHAP|</th>':'<th>선택 /15</th>'+(method==='sgl'?'<th>π 최대</th>':'')}</tr></thead><tbody>${list.map((g,i)=>{const s=g.c[cls],t=method==='gl'?s.gl:s;return `<tr data-g="${esc(g.g)}" class="${g.g===GS.sel?'sel':''}"><td>${i+1}</td><td class="l">${esc(g.g)}${g.pam?' *':''} ${tagChip(g.g)}</td>${sort==='shap'?`<td>${s.rank||'–'}</td><td>${s.shap.toFixed(4)}</td>`:`<td>${t.f}</td>${method==='sgl'?`<td>${f2(Math.max(...s.pi))}</td>`:''}`}</tr>`;}).join('')}</tbody></table></div></div>`;
-}
-RENDER.genes=()=>{
-  $('#t-genes').innerHTML=`<div class="panel"><div class="eyebrow">GENE RANKINGS</div><h2>유전자 해석 · 선택과 순위 비교</h2><p class="small muted">선택 빈도(/15)는 외부 훈련 겹에서 유전자가 선택된 횟수입니다. π는 별도로 뽑은 전체 TCGA 층화 절반 부표본 100회에서의 채널 선택 비율이며, 순위 표에는 유전자 내 채널의 최대 π를 표시합니다. 안정성 π는 SGL에서만 제공. SHAP 순위는 XGBoost 공통 정보입니다.</p><p class="small muted">표는 기본 10행을 표시하며, 표 안에서 스크롤해 나머지 유전자를 볼 수 있습니다.</p><div class="controls"><div class="seg" id="g-cls">${CL.map((c,i)=>`<button data-i="${i}" class="${i===GS.cls?'on':''}">${c==='HER2E'?'HER2':c}</button>`).join('')}</div><input type="search" id="g-q" placeholder="유전자 찾기 (GRB7, TFF1, ESR1)" aria-label="유전자 찾기"></div></div>${bioSummaryPanel()}<div id="g-rankings" class="rank-grid"></div><div class="panel" id="g-card"></div>${pairPanel()}<div class="panel" id="g-footer"></div>`;
-  document.querySelectorAll('#g-cls button').forEach(b=>b.onclick=()=>{GS.cls=+b.dataset.i;document.querySelectorAll('#g-cls button').forEach(x=>x.classList.toggle('on',x===b));drawGenes();});
-  $('#g-q').oninput=e=>{GS.q=e.target.value.trim().toUpperCase();drawGenes();};
-  drawGenes();drawGeneFooter();drawPair();
-};
-function drawGenes() {
-  const first=rankedGenes('sgl','freq')[0];if(!GS.sel)GS.sel=first?.g;
-  $('#g-rankings').innerHTML=rankingCard('gl','freq','Group lasso · 선택 빈도순')+rankingCard('sgl','freq','Sparse group lasso · 선택 빈도순')+rankingCard('sgl','pi','Sparse group lasso · 안정성 π순')+rankingCard('shared','shap','공통 XGBoost · SHAP 순위순');
-  $('#g-rankings').querySelectorAll('tr[data-g]').forEach(tr=>tr.onclick=()=>{GS.sel=tr.dataset.g;drawGenes();});drawCard();
-}
-function drawCard() {
-  const g=D.genes.find(g=>g.g===GS.sel);if(!g){$('#g-card').textContent='유전자 결과 없음';return;}
-  const s=g.c[CL[GS.cls]],av=[true,g.nm>0,g.nc>0];
-  $('#g-card').innerHTML=`<h3>${esc(g.g)} · ${CL[GS.cls]} ${g.pam?'<span class="chip">PAM50</span>':''}</h3><p class="small muted">연결 miRNA ${g.nm}개 · CpG ${g.nc}개${g.top?'':' · 최종 모형 후보 5,000 밖'}</p><div class="channel-charts"><div><h3>Group lasso · 선택 ${s.gl.f}/15</h3>${channelBars(s.gl.b,av,true,'GL 계수 (log-odds / 1 SD)')}</div><div><h3>Sparse group lasso · 선택 ${s.f}/15</h3>${channelBars(s.b,av,true,'SGL 계수 (log-odds / 1 SD)',s.pi.map(p=>'π '+f2(p)))}</div></div><p class="chart-caption">외부 15겹 평균 · 두 계수 그림의 축 범위는 각각 표시합니다. 0 = 저장된 계수 0, 점선 = 없는 채널. 계수는 조건부 연관이며 인과 효과가 아닙니다.</p>${bioBox(g.g)}`;
-}
-function drawGeneFooter() {
-  const so=D.stab_outer.filter(r=>r.rep==='channels'),sv=D.shap_vs,co=D.collin,ss=D.stab_sel.filter(r=>r.thr===0.6);
-  $('#g-footer').innerHTML=`<h3>두 해석 방법의 안정성</h3><div class="tbl"><table><thead><tr><th class="l">아형</th><th>상위 50 Jaccard SHAP</th><th>상위 50 Jaccard SGL</th><th>상위 50 겹침</th><th>PAM50 (SHAP / SGL)</th></tr></thead><tbody>${sv.map(r=>`<tr><td class="l">${r.cls}</td><td>${f3(r.jacc_top50_SHAP)}</td><td>${f3(r.jacc_top50_SGL)}</td><td>${r.overlap_top50}</td><td>${r.pam50_top50_SHAP} / ${r.pam50_top50_SGL}</td></tr>`).join('')}</tbody></table></div><ul class="find small" style="margin-top:12px"><li>외부 15겹 사이 선택 유전자 Jaccard: SGL ${f3(so.find(r=>r.model==='SGL').jaccard)}, group lasso ${f3(so.find(r=>r.model==='GL').jaccard)}.</li><li>π ≥ 0.6: 실제 연결 ${ss.find(r=>r.rep==='channels').n_features}개 특징 vs 섞은 연결 ${ss.find(r=>r.rep==='channels_shuffled').n_features}개.</li><li>miRNA 채널 열의 ${(co.find(r=>r.channel==='miRNA').frac_r99*100).toFixed(0)}%는 다른 유전자의 miRNA 채널과 상관 0.99를 넘습니다. 특정 유전자의 조절 효과로 해석하지 않습니다.</li></ul><p class="small muted" style="margin-top:10px">순위는 기존 저장 유전자 집합에서 최대 60개. 빈도 동률은 최대 |계수|로 정렬하며, 안정성·SHAP 정렬 기준은 기존 구현을 유지합니다. * = PAM50.</p>${BIO?`<p class="small muted" style="margin-top:6px">해석 주의: TCGA 아형 라벨은 PAM50 분류기로 매겨졌으므로, PAM50 유전자가 상위에 오는 것은 새 발견이라기보다 모형이 라벨 기준을 제대로 학습했다는 확인입니다. 새로 볼 만한 것은 PAM50 밖 유전자(FOXCUT·CCDC170·TOX3 등)와 메틸화 채널입니다.</p>`:''}`;
-}
-
-
-function channelBars(values, available, signed, label, tips=[]) {
+function shareBars(values, available, signed, label, tips=[]) {
   const W=480,H=200,L=75,R=65,T=15,B=44,m=signed?Math.max(.05,...values.map(Math.abs)):1;
   const x=lin(signed?-m:0,m,L,W-R);let s='';
   const tt=signed?[-m,0,m]:[0,.25,.5,.75,1];
@@ -816,6 +777,40 @@ function channelBars(values, available, signed, label, tips=[]) {
   });s+=`<text x="${(L+W-R)/2}" y="${H-3}" text-anchor="middle">${esc(label)}</text>`;
   return svgWrap(W,H,s,label);
 }
+const bz=(name,k)=>{const b=BIO&&BIO.genes[name];return b?b.z[k]:null;};
+function rankedGenes(sort) {
+  const cls=CL[GS.cls];let list=D.genes.filter(g=>!GS.q||g.g.toUpperCase().includes(GS.q));
+  if(sort==='shap'){if(!GS.q)list=list.filter(g=>g.c[cls].rank);return list.sort((a,b)=>(a.c[cls].rank||1e9)-(b.c[cls].rank||1e9)).slice(0,60);}
+  list=list.filter(g=>bz(g.g,GS.cls)!=null);
+  return list.sort((a,b)=>Math.abs(bz(b.g,GS.cls))-Math.abs(bz(a.g,GS.cls))).slice(0,60);
+}
+function zTxt(v){return v==null?'–':`<span style="color:${v>0?'var(--bad)':'var(--lumA)'}">${v>0?'+':'−'}${Math.abs(v).toFixed(2)}</span>`;}
+function rankingCard(sort,title) {
+  const list=rankedGenes(sort),cls=CL[GS.cls];
+  return `<div class="panel rank-card" data-ranking="${sort}"><h3>${title} <span class="small muted">${list.length}개</span></h3><div class="tbl rank-scroll" tabindex="0" role="region" aria-label="${esc(title)} 목록"><table><thead><tr><th>순서</th><th class="l">유전자</th>${sort==='shap'?'<th>평균 |SHAP|</th>':'<th>SHAP 순위</th>'}<th>방향 z</th></tr></thead><tbody>${list.map((g,i)=>{const s=g.c[cls];return `<tr data-g="${esc(g.g)}" class="${g.g===GS.sel?'sel':''}"><td>${i+1}</td><td class="l">${esc(g.g)}${g.pam?' *':''} ${tagChip(g.g)}</td>${sort==='shap'?`<td>${s.shap.toFixed(4)}</td>`:`<td>${s.rank||'–'}</td>`}<td>${zTxt(bz(g.g,GS.cls))}</td></tr>`;}).join('')}</tbody></table></div></div>`;
+}
+RENDER.genes=()=>{
+  $('#t-genes').innerHTML=`<div class="panel"><div class="eyebrow">GENE RANKINGS</div><h2>유전자 해석 · SHAP 순위와 발현 방향</h2><p class="small muted">SHAP 순위 = XGBoost(R7, 유전자 5,000개)에서 이 아형 예측에 기여한 크기(평균 |SHAP|) 순서입니다. SHAP 크기에는 방향이 없으므로, 방향 z(이 아형 평균 − 나머지 평균, SD 단위)를 함께 표시합니다. 빨강 = 이 아형에서 높음, 파랑 = 낮음.</p><p class="small muted">표는 기본 10행을 표시하며, 표 안에서 스크롤해 나머지 유전자를 볼 수 있습니다.</p><div class="controls"><div class="seg" id="g-cls">${CL.map((c,i)=>`<button data-i="${i}" class="${i===GS.cls?'on':''}">${c==='HER2E'?'HER2':c}</button>`).join('')}</div><input type="search" id="g-q" placeholder="유전자 찾기 (GRB7, TFF1, ESR1)" aria-label="유전자 찾기"></div></div>${bioSummaryPanel()}<div id="g-rankings" class="rank-grid"></div><div class="panel" id="g-card"></div>${pairPanel()}<div class="panel" id="g-footer"></div>`;
+  document.querySelectorAll('#g-cls button').forEach(b=>b.onclick=()=>{GS.cls=+b.dataset.i;document.querySelectorAll('#g-cls button').forEach(x=>x.classList.toggle('on',x===b));drawGenes();});
+  $('#g-q').oninput=e=>{GS.q=e.target.value.trim().toUpperCase();drawGenes();};
+  drawGenes();drawGeneFooter();drawPair();
+};
+function drawGenes() {
+  const first=rankedGenes('shap')[0];if(!GS.sel)GS.sel=first?.g;
+  $('#g-rankings').innerHTML=rankingCard('shap','XGBoost · SHAP 순위순')+(BIO?rankingCard('z','발현 차이 큰 순 · 이 아형 vs 나머지'):'');
+  $('#g-rankings').querySelectorAll('tr[data-g]').forEach(tr=>tr.onclick=()=>{GS.sel=tr.dataset.g;drawGenes();});drawCard();
+}
+function drawCard() {
+  const g=D.genes.find(g=>g.g===GS.sel);if(!g){$('#g-card').textContent='유전자 결과 없음';return;}
+  const s=g.c[CL[GS.cls]],av=[true,g.nm>0,g.nc>0];
+  const ranks=CL.map((c,i)=>`<tr><td class="l" style="color:${CLC[i]}">${c==='HER2E'?'HER2':c}</td><td>${g.c[c].rank||'–'}</td><td>${g.c[c].shap.toFixed(4)}</td><td>${zTxt(bz(g.g,i))}</td></tr>`).join('');
+  $('#g-card').innerHTML=`<h3>${esc(g.g)} · ${CL[GS.cls]} ${g.pam?'<span class="chip">PAM50</span>':''}</h3><p class="small muted">연결 miRNA ${g.nm}개 · CpG ${g.nc}개${g.top?'':' · 최종 모형 후보 5,000 밖'}</p><div class="channel-charts"><div><h3>아형별 SHAP 순위와 방향</h3><div class="tbl"><table><thead><tr><th class="l">아형</th><th>SHAP 순위</th><th>평균 |SHAP|</th><th>방향 z</th></tr></thead><tbody>${ranks}</tbody></table></div></div><div><h3>XGBoost · SHAP 채널 비중 · ${CL[GS.cls]}</h3>${s.share?shareBars(s.share,av,false,'채널 기여 비중 (%)'):'<p class="small muted">채널 비중 결과 없음</p>'}</div></div><p class="chart-caption">SHAP은 예측에 대한 기여 크기이며 인과 효과가 아닙니다. 채널 비중 = 이 유전자의 발현·miRNA·CpG 열이 SHAP에서 차지한 비율, 점선 = 없는 채널.</p>${bioBox(g.g)}`;
+}
+function drawGeneFooter() {
+  const sv=D.shap_vs,co=D.collin;
+  $('#g-footer').innerHTML=`<h3>SHAP 순위의 안정성</h3><div class="tbl"><table><thead><tr><th class="l">아형</th><th>상위 50 Jaccard (겹 사이)</th><th>상위 50 중 PAM50</th></tr></thead><tbody>${sv.map(r=>`<tr><td class="l">${r.cls}</td><td>${f3(r.jacc_top50_SHAP)}</td><td>${r.pam50_top50_SHAP}</td></tr>`).join('')}</tbody></table></div><ul class="find small" style="margin-top:12px"><li>miRNA 채널 열의 ${(co.find(r=>r.channel==='miRNA').frac_r99*100).toFixed(0)}%는 다른 유전자의 miRNA 채널과 상관 0.99를 넘습니다. 특정 유전자의 조절 효과로 해석하지 않습니다.</li></ul><p class="small muted" style="margin-top:10px">순위는 저장된 유전자 집합에서 최대 60개. * = PAM50.</p>${BIO?`<p class="small muted" style="margin-top:6px">해석 주의: TCGA 아형 라벨은 PAM50 분류기로 매겨졌으므로, PAM50 유전자가 상위에 오는 것은 새 발견이라기보다 모형이 라벨 기준을 제대로 학습했다는 확인입니다. 새로 볼 만한 것은 PAM50 밖 유전자(FOXCUT·CCDC170·TOX3 등)와 메틸화 채널입니다.</p>`:''}`;
+}
+
 
 // ---------- 4b. 생물학적 근거 (prelim/27_gene_bio.py 집계)
 const BIO = D.bio || null;
@@ -860,25 +855,25 @@ function bioBox(name) {
 // 헷갈리는 아형 쌍: 모형 오분류(혼동 행렬)로 쌍을 고르고, 그 쌍을 가르는 PAM50 유전자군 점수와 직접 비교 유전자를 보여준다
 const PS = { k: null };
 const PAIR_NOTE = {
-  'LumA|LumB': `<li><b>XGBoost SHAP</b>은 LumA와 LumB 모두에서 CEP55·UBE2T 같은 증식 유전자를 상위에 둡니다. 같은 축(증식)을 반대 방향으로 쓰기 때문입니다: LumA는 낮음, LumB는 높음. SHAP 크기에는 방향이 없어 두 아형에서 "같게" 보입니다.</li>
-  <li><b>SGL</b>은 서로 강하게 상관된 증식 유전자 수십 개 중 하나만 고르거나 아무것도 고르지 않는 경향이 있어, 대신 CST2·MAPT-AS1(LumA)·PCSK9·GRB14·AMIGO2(LumB) 같은 다른 유전자를 고릅니다. 이들은 "증식 외에 조건부로 남는 정보" 후보이지 LumA/LumB를 정의하는 생물학은 아닙니다.</li>
-  <li><b>중점:</b> (1) 아형을 정의하는 생물학은 직접 비교(오른쪽 표)와 두 모델의 공통 결과로 판단하고, (2) SGL에만 나오는 유전자는 선택 횟수(/15)·π와 부호가 LumA·LumB에서 반대인지(PCSK9, GRB14) 확인한 뒤 "추가 후보"로만 제시합니다.</li>`,
+  'LumA|LumB': `<li><b>XGBoost SHAP</b>은 LumA와 LumB 모두에서 CEP55·UBE2T 같은 증식 유전자를 상위에 둡니다. 같은 축(증식)을 반대 방향으로 쓰기 때문입니다: LumA는 낮음, LumB는 높음. SHAP 크기에는 방향이 없어 두 아형에서 "같게" 보이므로, 방향은 위 순위표의 방향 z와 오른쪽 직접 비교로 확인합니다.</li>
+  <li>LumB의 상당수는 증식 점수가 LumA 범위에 들어갑니다. LumB가 LumA로 틀리는 주된 이유이며, LumA·LumB 경계가 연속적이라는 기존 보고(Parker 2009, Cheang 2009)와 맞습니다.</li>
+  <li><b>중점:</b> 이 쌍을 가르는 생물학은 증식 유전자군이며, 개별 유전자 하나보다 증식 점수(여러 유전자 평균)로 설명하는 것이 안정적입니다.</li>`,
   'LumB|HER2': `<li>HER2를 틀릴 때는 대부분 <b>LumB로</b> 갑니다. 두 아형을 가장 잘 가르는 것은 HER2 앰플리콘보다 <b>루미널·ER 점수</b>입니다 (HER2는 ESR1·CCDC170이 낮음).</li>
   <li>HER2 환자 중 일부는 루미널 점수가 LumB 범위에 들어갑니다. ER도 켜져 있으면서 ERBB2가 증폭된 "루미널형 HER2+" 종양이 이렇게 보일 수 있고, TCGA 2012도 임상 HER2+의 약 절반만 HER2E로 분류된다고 보고했습니다.</li>
   <li><b>중점:</b> 이 쌍은 HER2 앰플리콘 점수(ERBB2·GRB7)와 루미널 점수를 <b>함께</b> 봐야 합니다. 둘 다 높은 환자는 경계 사례로 표시하고 단정하지 않습니다.</li>`,
 };
 const PAIR_GENERIC = `<li>이 쌍은 오분류가 적고, 가르는 점수의 분포도 거의 겹치지 않습니다. 틀린 소수 환자는 생물학적 중간형이라기보다 시료 문제(종양 비율, 정상 조직 섞임)나 라벨 경계일 가능성을 먼저 확인합니다 (추정이며 이 데이터로 검증하지 않음).</li>
-  <li><b>중점:</b> 직접 비교 상위 유전자가 PAM50 기능군 태그와 일치하는지, XGBoost와 SGL이 같은 쪽으로 틀리는지 봅니다.</li>`;
+  <li><b>중점:</b> 직접 비교 상위 유전자가 PAM50 기능군 태그와 일치하는지, XGBoost가 틀린 환자가 점수 분포가 겹치는 구간에 있는지 봅니다.</li>`;
 function pairErr(id) {
   const m = D.models.find(r => r.id === id); if (!m) return null;
   const cm = m.cm, rs = cm.map(r => r.reduce((a, b) => a + b, 0));
   return (i, j) => [cm[i][j] / rs[i], cm[j][i] / rs[j]];
 }
 function pairList() {
-  const ex = pairErr('r_XGB_channels'), es = pairErr('r_SGL_channels');
+  const ex = pairErr('r_XGB_channels');
   return BIO.pairs.map(p => {
-    const i = BCLS.indexOf(p.a), j = BCLS.indexOf(p.b), x = ex ? ex(i, j) : [0, 0], s = es ? es(i, j) : [0, 0];
-    return { ...p, i, j, x, s, worst: Math.max(...x, ...s) };
+    const i = BCLS.indexOf(p.a), j = BCLS.indexOf(p.b), x = ex ? ex(i, j) : [0, 0];
+    return { ...p, i, j, x, worst: Math.max(...x) };
   }).sort((u, v) => v.worst - u.worst);
 }
 const pct = v => (v * 100).toFixed(1) + '%';
@@ -896,10 +891,10 @@ function pairHist(p, mark) {
 function pairPanel() {
   if (!BIO || !BIO.pairs) return '';
   const L = pairList(); if (PS.k == null) PS.k = L[0].a + '|' + L[0].b;
-  const rows = L.map(p => `<tr data-pair="${p.a}|${p.b}" class="${PS.k === p.a + '|' + p.b ? 'sel' : ''}" style="cursor:pointer"><td class="l">${p.a} ↔ ${p.b}</td><td>${pct(p.x[0])} / ${pct(p.x[1])}</td><td>${pct(p.s[0])} / ${pct(p.s[1])}</td><td>${tagChipRaw(p.best)}</td></tr>`).join('');
+  const rows = L.map(p => `<tr data-pair="${p.a}|${p.b}" class="${PS.k === p.a + '|' + p.b ? 'sel' : ''}" style="cursor:pointer"><td class="l">${p.a} ↔ ${p.b}</td><td>${pct(p.x[0])} / ${pct(p.x[1])}</td><td>${tagChipRaw(p.best)}</td></tr>`).join('');
   return `<div class="panel"><div class="eyebrow">CONFUSABLE PAIRS</div><h2>헷갈리는 아형 쌍은 무엇으로 갈리나</h2>
-  <p class="small">교차검증 혼동 행렬에서 두 아형이 서로 틀린 비율이 높은 순서입니다. 행을 누르면 그 쌍을 가장 잘 가르는 PAM50 유전자군 점수와, 두 아형만 놓고 직접 비교한 유전자를 보여줍니다.</p>
-  <div class="tbl"><table id="pair-tbl"><thead><tr><th class="l">아형 쌍 (A ↔ B)</th><th>XGBoost 오분류 A→B / B→A</th><th>SGL 오분류 A→B / B→A</th><th>가장 잘 가르는 유전자군</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="small">XGBoost 교차검증 혼동 행렬에서 두 아형이 서로 틀린 비율이 높은 순서입니다. 행을 누르면 그 쌍을 가장 잘 가르는 PAM50 유전자군 점수와, 두 아형만 놓고 직접 비교한 유전자를 보여줍니다.</p>
+  <div class="tbl"><table id="pair-tbl"><thead><tr><th class="l">아형 쌍 (A ↔ B)</th><th>XGBoost 오분류 A→B / B→A</th><th>가장 잘 가르는 유전자군</th></tr></thead><tbody>${rows}</tbody></table></div>
   <div id="pair-detail" style="margin-top:14px"></div></div>`;
 }
 function drawPair() {
@@ -916,16 +911,16 @@ function drawPair() {
   document.querySelectorAll('#pair-tbl tr[data-pair]').forEach(tr => { tr.onclick = () => { PS.k = tr.dataset.pair; document.querySelectorAll('#pair-tbl tr[data-pair]').forEach(x => x.classList.toggle('sel', x === tr)); drawPair(); }; });
 }
 // 분류기 탭: 확률 1·2위 아형 쌍에서 이 환자의 위치
-function patientPairBox(px, raw, ps) {
+function patientPairBox(px, raw) {
   if (!BIO || !BIO.pairs || !BIO.gstat) return '';
   const o = px.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]), [i1, i2] = [o[0][1], o[1][1]];
   const a = BCLS[Math.min(i1, i2)], b = BCLS[Math.max(i1, i2)], p = BIO.pairs.find(q => q.a === a && q.b === b); if (!p) return '';
   const gi = new Map(M.genes.map((g, i) => [g, i])); let s = 0, n = 0;
   for (const g of BIO.group_genes[p.best]) { const k = gi.get(g), st = BIO.gstat[g]; if (k == null || !st || raw.e[k] == null || Number.isNaN(raw.e[k])) continue; s += (Math.log1p(raw.e[k]) - st[0]) / st[1]; n++; }
   if (!n) return '';
-  const sc = s / n, gap = o[0][0] - o[1][0], gs = ps ? Math.abs(ps[i1] - ps[i2]) : 1, close = gap < 0.3 || gs < 0.3;
+  const sc = s / n, gap = o[0][0] - o[1][0], close = gap < 0.3;
   return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><h3>헷갈리는 쌍 점검: ${a} vs ${b} ${close ? '<span class="chip warn">경계 사례</span>' : ''}</h3>
-  <p class="small">두 아형의 확률 차이: XGBoost ${(gap * 100).toFixed(0)}%p${ps ? `, SGL ${(gs * 100).toFixed(0)}%p` : ''} (둘 중 하나라도 30%p 미만이면 경계 사례). 이 환자의 PAM50 ${esc(BIO.groups[p.best])} 점수(${n}개 유전자)는 <b>${sc >= 0 ? '+' : '−'}${f2(Math.abs(sc))}</b>입니다. 아래 분포에서 점선이 어느 아형 쪽에 있는지 보세요.</p>${pairHist(p, sc)}
+  <p class="small">XGBoost 두 아형의 확률 차이 ${(gap * 100).toFixed(0)}%p (30%p 미만이면 경계 사례). 이 환자의 PAM50 ${esc(BIO.groups[p.best])} 점수(${n}개 유전자)는 <b>${sc >= 0 ? '+' : '−'}${f2(Math.abs(sc))}</b>입니다. 아래 분포에서 점선이 어느 아형 쪽에 있는지 보세요.</p>${pairHist(p, sc)}
   <p class="small muted">점수는 모형 입력에 있는 유전자만으로 계산해 분포(전체 군 유전자 기준)와 약간 다를 수 있습니다. 유전자 해석 탭의 "헷갈리는 아형 쌍"에서 이 쌍의 상세를 볼 수 있습니다.</p></div>`;
 }
 
@@ -935,7 +930,7 @@ const GI = new Map(M.genes.map((g, i) => [g.toUpperCase(), i])), MI = new Map(M.
 RENDER.tool = () => {
   $("#t-tool").innerHTML = `
   <div class="panel"><h2>아형 분류기 <span class="chip warn">연구용 · 진단 목적 아님</span></h2>
-   <p class="small">한 사람의 mRNA(정규화 count)·miRNA(정규화 count)·CpG(β) 값을 넣으면, 669명 전체로 학습한 세 모형(XGBoost·sparse group lasso·group lasso)이 PAM50 아형 확률을 낸다. 계산은 모두 이 브라우저 안에서 하고 파일은 어디로도 보내지 않는다. 모형은 전체 TCGA에 적합했습니다. 이 화면의 예측과 자체 점검은 독립 코호트 성능을 측정하지 않습니다. 예시는 <b>가상 환자</b>(같은 아형 환자 5명 원자료의 평균, 경계 사례는 두 아형 각 3명 평균)다.</p>
+   <p class="small">한 사람의 mRNA(정규화 count)·miRNA(정규화 count)·CpG(β) 값을 넣으면, 669명 전체로 학습한 XGBoost 모형이 PAM50 아형 확률을 낸다. 계산은 모두 이 브라우저 안에서 하고 파일은 어디로도 보내지 않는다. 모형은 전체 TCGA에 적합했습니다. 이 화면의 예측과 자체 점검은 독립 코호트 성능을 측정하지 않습니다. 예시는 <b>가상 환자</b>(같은 아형 환자 5명 원자료의 평균, 경계 사례는 두 아형 각 3명 평균)다.</p>
    <div class="controls"><span class="small muted">예시</span><div class="seg" id="t-virt">${D.virtual.map((v, i) => `<button data-v="v${i}" class="${i === 0 ? "on" : ""}">${esc(v.name.split(" · ")[0].replace("가상 ", ""))}</button>`).join("")}</div>
     <label class="small muted" for="t-file">또는 CSV 올리기</label><input type="file" id="t-file" accept=".csv,.tsv,.txt" multiple>
     <select id="t-col" hidden aria-label="환자 열 고르기"></select></div>
@@ -1000,32 +995,30 @@ function runTool() {
   const raw = currentRaw(), shift = {};
   if (TS.whatGene != null && TS.whatDz) shift[TS.whatGene.gi] = TS.whatDz * TS.whatGene.sd;
   const z = columnsFromRaw(M, raw.e, raw.m, raw.c, { shiftExpr: shift });
-  const px = xgbProb(M, z), sgs = sglPredict(M, z), sgg = glPredict(M, z), ps = sgs.prob, pg = sgg.prob;
-  const sg = TS.cm === "gl" ? sgg : sgs, cmName = TS.cm === "gl" ? "Group lasso" : "Sparse group lasso";
-  const kx = px.indexOf(Math.max(...px)), kss = ps.indexOf(Math.max(...ps)), kg = pg.indexOf(Math.max(...pg)), agree = kx === kss && kx === kg;
-  const ks = TS.cm === "gl" ? kg : kss;
+  const px = xgbProb(M, z), kx = px.indexOf(Math.max(...px));
   $("#t-src").innerHTML = `<b>${esc(raw.name)}</b> · ${esc(raw.qc)}` + (raw.low ? ' <span class="chip bad">유전자가 절반 넘게 비어 있어 결과를 믿기 어렵다</span>' : "");
-  $("#t-pred").innerHTML = probBlock("XGBoost", px, "예측 모형") + `<div style="height:12px"></div>` + probBlock("Sparse group lasso", ps, "해석 모형") + `<div style="height:12px"></div>` + probBlock("Group lasso", pg, "해석 모형 · 채널 묶음 선택") +
-    `<p style="margin-top:12px">${agree ? `<span class="chip good">세 모형 일치: ${CL[kx]}</span>` : `<span class="chip warn">모형 불일치: XGBoost ${CL[kx]} · SGL ${CL[kss]} · GL ${CL[kg]}</span>`} ${Math.max(...px) < 0.6 ? '<span class="chip warn">XGBoost 확신도 60% 미만</span>' : ""}</p>${patientPairBox(px, raw, ps)}
-    <p class="small muted">교차검증 성능: XGBoost macro-F1 ${f3(byId.r_XGB_channels.metrics.f1_macro[0])}, SGL ${f3(byId.r_SGL_channels.metrics.f1_macro[0])}, GL ${f3(byId.r_GL_channels.metrics.f1_macro[0])}. Luminal B 경계가 가장 어렵다(F1 ${f3(byId.r_XGB_channels.metrics.f1_LumB[0])} / ${f3(byId.r_SGL_channels.metrics.f1_LumB[0])}).</p>`;
-  // 기여도: SGL 예측 아형의 계수 × 값
-  const top = sg.contrib[ks].filter(d => Math.abs(d[1]) > 1e-9).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 14);
-  const W = 470, rowH = 20, L = 150, R = 50, T = 4, H = T + top.length * rowH + 26, m = Math.max(0.1, ...top.map(d => Math.abs(d[1]))), x = lin(-m, m, L + 48, W - R);
-  let s = `<line x1="${x(0)}" x2="${x(0)}" y1="${T}" y2="${H - 22}" stroke="var(--ink)"/>` + ticks(-m, m, 4).map(t => `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${+t.toFixed(2)}</text>`).join("");
-  top.forEach(([j, v], i) => { const y = T + i * rowH, ch = M.col_ch[j], gname = M.genes[M.col_gene[j]];
-    s += `<text x="${L - 8}" y="${y + 14}" text-anchor="end" class="ink">${esc(gname)} · ${CHN[ch]}</text><rect x="${Math.min(x(0), x(v))}" y="${y + 3}" width="${Math.abs(x(v) - x(0))}" height="${rowH - 6}" fill="${CHC[ch]}"/><text x="${v > 0 ? x(v) + 4 : x(v) - 4}" y="${y + 14}" text-anchor="${v > 0 ? "start" : "end"}" class="mono" style="font-size:10.5px">${sgn(v)}</text>`; });
-  $("#t-contrib").innerHTML = `<div class="controls" style="justify-content:space-between"><h3 style="margin:0">왜 ${CL[ks]}인가 <span class="small muted">${cmName}: 계수 × 표준화 값, 상위 ${top.length}개</span></h3>
-   <div class="seg" id="t-cm"><button data-m="sgl" class="${TS.cm === "sgl" ? "on" : ""}">SGL</button><button data-m="gl" class="${TS.cm === "gl" ? "on" : ""}">GL</button></div></div>${svgWrap(W, H, s, "기여도")}${legend(CHN.map((n, k) => [CHC[k], n]))}
-   <p class="small muted" style="margin-top:6px">오른쪽(+)은 ${CL[ks]} 쪽으로, 왼쪽(−)은 반대로 민다. 값은 학습 자료 평균 대비 이 환자의 위치에 계수를 곱한 것이다.</p>`;
+  $("#t-pred").innerHTML = probBlock("XGBoost", px, "예측 모형") +
+    `<p style="margin-top:12px"><span class="chip good">예측: ${CL[kx]}</span> ${Math.max(...px) < 0.6 ? '<span class="chip warn">확신도 60% 미만</span>' : ""}</p>${patientPairBox(px, raw)}
+    <p class="small muted">교차검증 성능: XGBoost macro-F1 ${f3(byId.r_XGB_channels.metrics.f1_macro[0])}. Luminal B 경계가 가장 어렵다(F1 ${f3(byId.r_XGB_channels.metrics.f1_LumB[0])}).</p>`;
+  // 이 환자의 핵심 유전자: 예측 아형의 SHAP 상위 유전자에서 환자 발현 z와 아형의 전형적 방향 비교
+  const gi = new Map(M.genes.map((g, i) => [g, i])), c0 = gi2 => M.col_gene.findIndex((g, j) => g === gi2 && M.col_ch[j] === 0);
+  const top = D.genes.filter(g => g.c[CL[kx]].rank && gi.has(g.g)).sort((a, b) => a.c[CL[kx]].rank - b.c[CL[kx]].rank).slice(0, 14)
+    .map(g => { const k = gi.get(g.g), j = c0(k); return j < 0 ? null : { g: g.g, gi: k, j, v: z[j], d: bz(g.g, kx) }; }).filter(Boolean);
+  const W = 470, rowH = 20, L = 110, R = 50, T = 4, H = T + top.length * rowH + 26, m = Math.max(1, ...top.map(d => Math.abs(d.v))), x = lin(-m, m, L + 10, W - R);
+  let s = `<line x1="${x(0)}" x2="${x(0)}" y1="${T}" y2="${H - 22}" stroke="var(--ink)"/>` + ticks(-m, m, 4).map(t => `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${+t.toFixed(1)}</text>`).join("");
+  let agree = 0;
+  top.forEach((d, i) => { const y = T + i * rowH, ok = d.d != null && Math.sign(d.d) === Math.sign(d.v); if (ok) agree++;
+    s += `<text x="${L - 4}" y="${y + 14}" text-anchor="end" class="ink">${esc(d.g)}</text><rect x="${Math.min(x(0), x(d.v))}" y="${y + 3}" width="${Math.abs(x(d.v) - x(0))}" height="${rowH - 6}" fill="${ok ? CLC[kx] : 'var(--muted)'}"><title>${esc(d.g)} · 환자 z ${sgn(d.v)} · ${CL[kx]} 전형 방향 ${d.d == null ? '–' : sgn(d.d)}</title></rect><text x="${d.v > 0 ? x(d.v) + 4 : x(d.v) - 4}" y="${y + 14}" text-anchor="${d.v > 0 ? "start" : "end"}" class="mono" style="font-size:10.5px">${sgn(d.v)}</text>`; });
+  $("#t-contrib").innerHTML = `<h3 style="margin:0">왜 ${CL[kx]}인가 <span class="small muted">${CL[kx]} SHAP 상위 ${top.length}개 유전자에서 이 환자의 발현</span></h3>${svgWrap(W, H, s, "핵심 유전자 발현")}${legend([[CLC[kx], `${CL[kx]}의 전형적 방향과 같음`], ['var(--muted)', '반대 방향']])}
+   <p class="small muted" style="margin-top:6px">막대 = 학습 자료 평균 대비 이 환자의 발현(표준화 z). ${top.length}개 중 <b>${agree}개</b>가 ${CL[kx]} 환자들의 평균 방향(유전자 해석 탭의 방향 z)과 같습니다. 모형 내부 기여도가 아니라, 모형이 중요하게 쓰는 유전자에서 이 환자가 어느 쪽에 있는지 보여주는 그림입니다.</p>`;
   // 가정 바꿔 보기
-  const cand = [...new Set(top.map(([j]) => M.col_gene[j]))].slice(0, 10).map(gi => { const j = M.col_gene.findIndex((g, jj) => g === gi && M.col_ch[jj] === 0); return j >= 0 ? { gi, sd: M.sd[j], name: M.genes[gi] } : null; }).filter(Boolean);
+  const cand = top.slice(0, 10).map(d => ({ gi: d.gi, sd: M.sd[d.j], name: d.g }));
   if (!TS.whatGene || !cand.find(c => c.gi === TS.whatGene.gi)) { if (!TS.whatDz) TS.whatGene = cand[0] || null; }
-  $("#t-what").innerHTML = TS.whatGene ? `<h3>가정 바꿔 보기 <span class="small muted">한 유전자의 발현만 바꾸면 세 모형이 어떻게 반응하는가</span></h3>
+  $("#t-what").innerHTML = TS.whatGene ? `<h3>가정 바꿔 보기 <span class="small muted">한 유전자의 발현만 바꾸면 XGBoost가 어떻게 반응하는가</span></h3>
    <div class="controls"><select id="w-gene" aria-label="바꿀 유전자">${cand.map(c => `<option value="${c.gi}" ${c.gi === TS.whatGene.gi ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
    <input type="range" id="w-dz" min="-3" max="3" step="0.25" value="${TS.whatDz}" aria-label="발현 변화 (SD)" style="flex:1;min-width:160px"><span class="mono" id="w-val">${TS.whatDz > 0 ? "+" : ""}${TS.whatDz} SD</span>
    <button class="btn" id="w-reset">되돌리기</button></div>
    <p class="small muted" style="margin-top:6px">모형의 반응일 뿐 그 유전자를 바꿨을 때의 생물학적 효과가 아니다. 상관된 다른 유전자는 그대로 둔다.</p>` : "";
-  document.querySelectorAll("#t-cm button").forEach(b => b.onclick = () => { TS.cm = b.dataset.m; runTool(); });
   if (TS.whatGene) {
     $("#w-gene").onchange = e => { TS.whatGene = cand.find(c => c.gi === +e.target.value); TS.whatDz = 0; runTool(); };
     $("#w-dz").oninput = e => { TS.whatDz = +e.target.value; runTool(); };
@@ -1036,7 +1029,7 @@ function runTool() {
 // ---------- 자체 점검 · 시작
 (function selfCheck() {
   let worst = 0;
-  try { for (const v of D.virtual) { const z = columnsFromRaw(M, v.e, v.m, v.c); const px = xgbProb(M, z), ps = sglPredict(M, z).prob, pg = glPredict(M, z).prob; for (let c = 0; c < 4; c++) worst = Math.max(worst, Math.abs(px[c] - v.ref_xgb[c]), Math.abs(ps[c] - v.ref_sgl[c]), Math.abs(pg[c] - v.ref_gl[c])); } }
+  try { for (const v of D.virtual) { const z = columnsFromRaw(M, v.e, v.m, v.c); const px = xgbProb(M, z); for (let c = 0; c < 4; c++) worst = Math.max(worst, Math.abs(px[c] - v.ref_xgb[c])); } }
   catch (e) { worst = Infinity; }
   const el = $("#selfcheck"); const ok = worst < 1e-4;
   el.className = "badge chip " + (ok ? "good" : "bad");
