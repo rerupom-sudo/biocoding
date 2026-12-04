@@ -86,6 +86,8 @@ def main():
                  adasyn=[s for rep in ['mrna', 'delta'] for model, rows in [('EN', base), ('EN-adasyn', e3), ('EN-none', e3)]
                          if (s := saved_f1(rows, rep, model))])
     data['student_assump'] = extra
+    bio = RESULTS / 'gene_bio.json'   # prelim/27_gene_bio.py 출력 (집계만)
+    data['bio'] = json.loads(bio.read_text(encoding='utf-8')) if bio.is_file() else None
     body = (SRC / 'template.html').read_text()
     packed = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     for placeholder, value in [('DATA', packed), ('CORE', (BASE / 'core.js').read_text()), ('UI', (SRC / 'ui.js').read_text())]:

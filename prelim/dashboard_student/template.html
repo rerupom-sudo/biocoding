@@ -11,11 +11,6 @@
   --f-num: "SF Mono", "Menlo", "Consolas", monospace;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #11161c; --panel: #19212a; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2c3743; --soft: #212b36;
-  --accent: #4fb3b8; --accent-ink: #0b1a1c; --good: #5fbf86; --warn: #e0a24a; --bad: #ef7a6c;
-  --lumA: #7aa3e0; --lumB: #a9c8f0; --her2: #e27bb6; --basal: #f08070;
-  --chan-e: #79acd0; --chan-m: #e6a64e; --chan-c: #a98be0; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #11161c; --panel: #19212a; --ink: #e6ebf0; --muted: #9aa7b4; --line: #2c3743; --soft: #212b36;
   --accent: #4fb3b8; --accent-ink: #0b1a1c; --good: #5fbf86; --warn: #e0a24a; --bad: #ef7a6c;
@@ -84,7 +79,6 @@ ul.find { margin: 0; padding-left: 18px; display: grid; gap: 6px } ul.find li { 
 /* Student edition: calm paper surfaces, readable comparison matrices. */
 :root { --bg:#f6f7fb; --accent:#165b72; --best:#c52232; --line:#dfe5ed; }
 :root[data-theme="dark"] { --best:#ff8793; }
-@media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) { --best:#ff8793; } }
 [hidden] { display:none !important; }
 html { scroll-padding-top:calc(var(--header-height, 140px) + 16px); }
 body { padding-top:var(--header-height, 140px); }
@@ -120,6 +114,31 @@ header.top h1 { font-size:23px; letter-spacing:-.045em; }
 @media(max-width:860px) { .assumptions {grid-template-columns:1fr 1fr;} }
 @media(max-width:700px) { .rank-grid { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:560px) { .channel-charts,.assumptions {grid-template-columns:1fr;} .panel {padding:15px;} header.top h1 {font-size:20px;} }
+
+/* 생물학적 근거 (유전자 해석 탭) */
+.gtag { display:inline-block; font-size:11px; padding:0 7px; border-radius:999px; white-space:nowrap; vertical-align:1px; border:1px solid currentColor }
+.gtag.t-prolif { color: var(--bad) } .gtag.t-lum { color: var(--lumA) } .gtag.t-her2 { color: var(--her2) } .gtag.t-basal { color: #8a5cc4 }
+table.zt td.zc { text-align:center; font-family: var(--f-num); font-size:13px }
+.bio-subs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:14px 0 8px }
+.bio-sub { border:1px solid var(--line); border-radius:10px; padding:12px } .bio-sub h3 { margin:0 } .bio-sub .axis { font-weight:600; margin:4px 0 6px } .bio-sub ul { margin:0; padding-left:16px; display:grid; gap:4px }
+.bio-box { margin-top:16px; padding-top:14px; border-top:1px solid var(--line) } .bio-box h3 { display:flex; flex-wrap:wrap; gap:6px; align-items:center }
+.bio-grid { display:grid; grid-template-columns:minmax(0,300px) minmax(0,1fr); gap:16px; align-items:start } .bio-grid svg { max-width:100%; height:auto }
+@media(max-width:900px) { .bio-subs { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:560px) { .bio-subs,.bio-grid { grid-template-columns:1fr } }
+.ov-hero{margin-bottom:6px;border-left:4px solid var(--bad)} .ov-lead{font-size:18px;line-height:1.6;margin:6px 0 0}
+.ov-h{margin:26px 0 10px;font-size:18px}
+.ov-cards .panel h3,.ov-bg .panel h3{margin:0 0 8px} .ov-cards .panel p{margin:0 0 10px;line-height:1.65}
+.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))} .grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ov-bg{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.ov-t{width:100%;border-collapse:collapse} .ov-t td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55;text-align:left;white-space:normal;word-break:keep-all} .ov-t td:first-child{width:44px}
+.ov-t tr.ov-ours td{background:rgba(127,127,127,.08)}
+.ov-q{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ov-stats{display:flex;gap:24px;margin:2px 0 10px} .ov-stats div{display:flex;flex-direction:column} .ov-num{font-size:24px;font-weight:700;color:var(--bad)}
+.ov-subtab{margin:14px 0} .ov-subtab td:first-child{white-space:nowrap;width:90px} .ov-subtab h3{margin:0 0 8px} .ov-t th{text-align:left;padding:7px 8px;border-bottom:2px solid var(--line);font-size:13px}
+.ov-cards+.ov-cards{margin-top:14px} sup{font-size:10px;color:var(--bad);margin-left:1px}
+.ov-refs{margin-top:22px} .ov-refs h3{margin:0 0 8px} .ov-refs ol{margin:0;padding-left:22px;display:grid;gap:5px;font-size:12.5px;line-height:1.55}
+.ov-go{font:inherit;font-size:13px;background:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px;cursor:pointer;color:inherit} .ov-go:hover{border-color:currentColor}
+@media(max-width:900px){.grid.g3,.grid.g2,.ov-bg,.ov-q{grid-template-columns:1fr}}
 </style>
 
 <header class="top"><div class="wrap">
